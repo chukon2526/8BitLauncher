@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:tray_manager/tray_manager.dart';
@@ -42,7 +43,7 @@ Future<void> main(List<String> args) async {
   await windowManager.ensureInitialized();
   const opts = WindowOptions(
     size: Size(1440, 880),
-    minimumSize: Size(1000, 640),
+    minimumSize: Size(640, 400),
     center: true,
     backgroundColor: C.bg,
     titleBarStyle: TitleBarStyle.hidden,
@@ -107,7 +108,33 @@ class LauncherApp extends StatelessWidget {
         textSelectionTheme: const TextSelectionThemeData(cursorColor: C.amber, selectionColor: Color(0x66FF8A1E), selectionHandleColor: C.amber),
         scrollbarTheme: ScrollbarThemeData(thumbColor: WidgetStateProperty.all(C.faint)),
       ),
+      builder: (context, child) => _Scaled(child: child ?? const SizedBox()),
       home: const Home(),
     );
+  }
+}
+
+/// The whole UI is laid out for a 1920x1080 screen and scaled to the window,
+/// so a smaller (or bigger) window shrinks (or grows) everything together.
+class _Scaled extends StatelessWidget {
+  final Widget child;
+  const _Scaled({required this.child});
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (ctx, box) {
+      if (!box.hasBoundedWidth || !box.hasBoundedHeight || box.maxWidth <= 0 || box.maxHeight <= 0) return child;
+      final s = math.min(box.maxWidth / 1920, box.maxHeight / 1080).clamp(.4, 2.5).toDouble();
+      final vw = box.maxWidth / s, vh = box.maxHeight / s;
+      final mq = MediaQuery.of(ctx);
+      return FittedBox(
+        fit: BoxFit.fill,
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: vw,
+          height: vh,
+          child: MediaQuery(data: mq.copyWith(size: Size(vw, vh), devicePixelRatio: mq.devicePixelRatio * s), child: child),
+        ),
+      );
+    });
   }
 }
