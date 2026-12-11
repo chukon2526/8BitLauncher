@@ -204,8 +204,8 @@ Future<List<ArtOpt>> sgdbList(String name, String kind) async {
 
 // ------------------------------------------------------------------ Wikipedia (no key): box art + short description
 class WikiInfo {
-  final String image, extract;
-  WikiInfo(this.image, this.extract);
+  final String image, extract, qid;
+  WikiInfo(this.image, this.extract, [this.qid = '']);
 }
 
 final Map<String, WikiInfo> _wiki = {};
@@ -213,7 +213,7 @@ final Map<String, WikiInfo> _wiki = {};
 Future<WikiInfo> wiki(String name) async {
   final c = _wiki[name];
   if (c != null) return c;
-  var info = WikiInfo('', '');
+  var info = WikiInfo('', '', '');
   try {
     final q = Uri(queryParameters: {
       'action': 'query',
@@ -221,7 +221,8 @@ Future<WikiInfo> wiki(String name) async {
       'generator': 'search',
       'gsrsearch': '$name video game',
       'gsrlimit': '4',
-      'prop': 'pageimages|extracts',
+      'prop': 'pageimages|extracts|pageprops',
+      'ppprop': 'wikibase_item',
       'piprop': 'original',
       'exintro': '1',
       'explaintext': '1',
@@ -233,14 +234,15 @@ Future<WikiInfo> wiki(String name) async {
     var best = 1 << 30;
     final n = norm(name);
     for (final p in pages.values) {
-      final src = '${p['original']?['source'] ?? ''}';
-      if (src.isEmpty || src.toLowerCase().endsWith('.svg')) continue;
+      var src = '${p['original']?['source'] ?? ''}';
+      if (src.toLowerCase().endsWith('.svg')) src = '';
       var score = (p['index'] as num?)?.toInt() ?? 99;
       final pn = norm('${p['title']}');
       if (pn.startsWith(n) || n.startsWith(pn)) score -= 100;
+      if (src.isEmpty) score += 50;
       if (score < best) {
         best = score;
-        info = WikiInfo(src, '${p['extract'] ?? ''}');
+        info = WikiInfo(src, '${p['extract'] ?? ''}', '${p['pageprops']?['wikibase_item'] ?? ''}');
       }
     }
   } catch (e) {
@@ -397,13 +399,108 @@ class Info {
   bool free = false;
   List<String> genres = [];
   String release = '', desc = '', dev = '';
+  String reviewDesc = ''; // e.g. RẤT TÍCH CỰC
+  int reviewPct = -1, reviewTotal = 0;
+  String score = ''; // Metacritic / review score text, e.g. 87
+  String scoreBy = '';
+  String from = ''; // where the details came from
+  int savedAt = 0;
   DateTime at = DateTime.now();
+
+  Map<String, dynamic> toJson() => {
+        'appid': appid,
+        'price': price,
+        'initial': initial,
+        'discount': discount,
+        'free': free,
+        'genres': genres,
+        'release': release,
+        'desc': desc,
+        'dev': dev,
+        'reviewDesc': reviewDesc,
+        'reviewPct': reviewPct,
+        'reviewTotal': reviewTotal,
+        'score': score,
+        'scoreBy': scoreBy,
+        'from': from,
+        'savedAt': savedAt,
+      };
+
+  static Info fromJson(Map m) {
+    final i = Info();
+    i.appid = (m['appid'] as num?)?.toInt() ?? 0;
+    i.price = '${m['price'] ?? ''}';
+    i.initial = '${m['initial'] ?? ''}';
+    i.discount = (m['discount'] as num?)?.toInt() ?? 0;
+    i.free = m['free'] == true;
+    i.genres = (m['genres'] is List) ? (m['genres'] as List).map((e) => '$e').toList() : [];
+    i.release = '${m['release'] ?? ''}';
+    i.desc = '${m['desc'] ?? ''}';
+    i.dev = '${m['dev'] ?? ''}';
+    i.reviewDesc = '${m['reviewDesc'] ?? ''}';
+    i.reviewPct = (m['reviewPct'] as num?)?.toInt() ?? -1;
+    i.reviewTotal = (m['reviewTotal'] as num?)?.toInt() ?? 0;
+    i.score = '${m['score'] ?? ''}';
+    i.scoreBy = '${m['scoreBy'] ?? ''}';
+    i.from = '${m['from'] ?? ''}';
+    i.savedAt = (m['savedAt'] as num?)?.toInt() ?? 0;
+    return i;
+  }
 }
+
+// ------------------------------------------------------------------ details cache on disk (instant on the next start)
+Map<String, dynamic>? _infoDisk;
+Map<String, dynamic> _disk() {
+  if (_infoDisk != null) return _infoDisk!;
+  try {
+    _infoDisk = (jsonDecode(File('${Store.dir}\\info_cache.json').readAsStringSync()) as Map).cast<String, dynamic>();
+  } catch (_) {
+    _infoDisk = {};
+  }
+  return _infoDisk!;
+}
+
+Timer? _diskT;
+void _saveDisk() {
+  _diskT?.cancel();
+  _diskT = Timer(const Duration(seconds: 2), () {
+    try {
+      final f = File('${Store.dir}\\info_cache.json.tmp');
+      f.writeAsStringSync(jsonEncode(_disk()));
+      f.renameSync('${Store.dir}\\info_cache.json');
+    } catch (_) {}
+  });
+}
+
+Info? cachedInfo(Game g) {
+  final m = _disk()[g.id];
+  return m is Map ? Info.fromJson(m) : null;
+}
+
+void forgetInfo(String id) {
+  _disk().remove(id);
+  _saveDisk();
+}
+
+const _reviewVi = {
+  'Overwhelmingly Positive': 'CỰC KỲ TÍCH CỰC',
+  'Very Positive': 'RẤT TÍCH CỰC',
+  'Positive': 'TÍCH CỰC',
+  'Mostly Positive': 'KHÁ TÍCH CỰC',
+  'Mixed': 'TRÁI CHIỀU',
+  'Mostly Negative': 'KHÁ TIÊU CỰC',
+  'Negative': 'TIÊU CỰC',
+  'Very Negative': 'RẤT TIÊU CỰC',
+  'Overwhelmingly Negative': 'CỰC KỲ TIÊU CỰC',
+};
 
 final Map<int, Map<String, dynamic>> _details = {};
 
 Future<Info> getInfo(Game g) async {
-  final info = Info();
+  final cached = cachedInfo(g);
+  final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+  final fresh = cached != null && now - cached.savedAt < 3 * 86400;
+  final info = fresh ? cached : Info();
   final a = await resolveApp(g);
   if (a > 0) {
     info.appid = a;
@@ -411,6 +508,11 @@ Future<Info> getInfo(Game g) async {
       final p = await getJson('https://api.steampowered.com/ISteamUserStats/GetNumberOfCurrentPlayers/v1/?appid=$a');
       if (p['response']?['result'] == 1) info.players = (p['response']['player_count'] as num).toInt();
     } catch (_) {}
+  }
+  if (fresh) return info;
+
+  final from = <String>[];
+  if (a > 0) {
     var d = _details[a];
     if (d == null) {
       try {
@@ -423,6 +525,7 @@ Future<Info> getInfo(Game g) async {
       } catch (_) {}
     }
     if (d != null) {
+      from.add('Steam');
       info.free = d['is_free'] == true;
       final po = d['price_overview'];
       if (po is Map) {
@@ -431,13 +534,132 @@ Future<Info> getInfo(Game g) async {
         info.discount = (po['discount_percent'] as num?)?.toInt() ?? 0;
       }
       info.genres = ((d['genres'] as List?) ?? []).map((x) => '${x['description']}').toList();
-      info.release = '${d['release_date']?['date'] ?? ''}';
+      final rd = d['release_date'];
+      if (rd is Map) info.release = '${rd['date'] ?? ''}${rd['coming_soon'] == true ? ' (SẮP RA)' : ''}';
       info.desc = _stripHtml('${d['short_description'] ?? ''}');
       info.dev = ((d['developers'] as List?) ?? []).join(', ');
+      final mc = d['metacritic'];
+      if (mc is Map && mc['score'] != null) {
+        info.score = '${mc['score']}';
+        info.scoreBy = 'METACRITIC';
+      }
+    }
+    try {
+      final r = await getJson('https://store.steampowered.com/appreviews/$a?json=1&language=all&purchase_type=all&num_per_page=0&filter=summary');
+      final q = r['query_summary'];
+      if (q is Map) {
+        final total = (q['total_reviews'] as num?)?.toInt() ?? 0;
+        final pos = (q['total_positive'] as num?)?.toInt() ?? 0;
+        if (total > 0) {
+          info.reviewTotal = total;
+          info.reviewPct = (pos * 100 / total).round();
+          final desc = '${q['review_score_desc'] ?? ''}';
+          info.reviewDesc = _reviewVi[desc] ?? desc.toUpperCase();
+        }
+      }
+    } catch (_) {}
+  }
+
+  // anything still missing: Wikipedia + Wikidata (works for games that are not on Steam)
+  if (a >= 0 && (info.release.isEmpty || info.dev.isEmpty || info.genres.isEmpty || info.desc.isEmpty || info.score.isEmpty)) {
+    final w = await wiki(g.name);
+    if (info.desc.isEmpty && w.extract.isNotEmpty) info.desc = w.extract;
+    if (w.qid.isNotEmpty) {
+      final wd = await wikidata(w.qid);
+      if (wd != null) {
+        if (info.release.isEmpty) info.release = wd.release;
+        if (info.dev.isEmpty) info.dev = wd.dev;
+        if (info.genres.isEmpty) info.genres = wd.genres;
+        if (info.score.isEmpty && wd.score.isNotEmpty) {
+          info.score = wd.score;
+          info.scoreBy = wd.scoreBy;
+        }
+        from.add('Wikipedia');
+      }
     }
   }
-  if (info.desc.isEmpty && a >= 0) info.desc = (await wiki(g.name)).extract;
+  info.from = from.join(' + ');
+  info.savedAt = now;
+  if (a >= 0) {
+    _disk()[g.id] = info.toJson();
+    _saveDisk();
+  }
   return info;
+}
+
+// ------------------------------------------------------------------ Wikidata (no key): release date, developer, genre, review score
+class WdInfo {
+  String release = '', dev = '', score = '', scoreBy = '';
+  List<String> genres = [];
+}
+
+final Map<String, WdInfo?> _wd = {};
+
+List<Map> _claims(Map e, String p) => ((e['claims']?[p] as List?) ?? []).whereType<Map>().toList();
+String? _itemId(Map snak) => snak['datavalue']?['value']?['id'] as String?;
+
+Future<WdInfo?> wikidata(String qid) async {
+  if (_wd.containsKey(qid)) return _wd[qid];
+  WdInfo? out;
+  try {
+    final r = await getJson('https://www.wikidata.org/wiki/Special:EntityData/$qid.json');
+    final e = r['entities']?[qid];
+    if (e is Map) {
+      out = WdInfo();
+      // earliest publication date
+      String best = '';
+      int bestPrec = 0;
+      for (final c in _claims(e, 'P577')) {
+        final v = c['mainsnak']?['datavalue']?['value'];
+        if (v is! Map) continue;
+        final time = '${v['time']}';
+        if (best.isEmpty || time.compareTo(best) < 0) {
+          best = time;
+          bestPrec = (v['precision'] as num?)?.toInt() ?? 9;
+        }
+      }
+      if (best.length >= 11) {
+        final y = best.substring(1, 5), m = best.substring(6, 8), d = best.substring(9, 11);
+        out.release = bestPrec >= 11 ? '$d/$m/$y' : bestPrec == 10 ? '$m/$y' : y;
+      }
+      final devIds = _claims(e, 'P178').map((c) => _itemId(c['mainsnak'] as Map)).whereType<String>().take(3).toList();
+      final genreIds = _claims(e, 'P136').map((c) => _itemId(c['mainsnak'] as Map)).whereType<String>().take(3).toList();
+      // review score, prefer Metacritic (Q150248), then OpenCritic (Q21039459)
+      String score = '', by = '';
+      for (final c in _claims(e, 'P444')) {
+        final val = c['mainsnak']?['datavalue']?['value'];
+        if (val is! String) continue;
+        final q = ((c['qualifiers']?['P447'] as List?) ?? []).whereType<Map>().map(_itemId).whereType<String>().toList();
+        if (q.contains('Q150248')) {
+          score = val;
+          by = 'METACRITIC';
+          break;
+        }
+        if (q.contains('Q21039459') && score.isEmpty) {
+          score = val;
+          by = 'OPENCRITIC';
+        }
+      }
+      out.score = score.replaceAll('/100', '').trim();
+      out.scoreBy = by;
+      final ids = [...devIds, ...genreIds];
+      if (ids.isNotEmpty) {
+        final l = await getJson('https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&props=labels&languages=vi|en&ids=${ids.join('|')}');
+        String label(String id) {
+          final ls = l['entities']?[id]?['labels'];
+          if (ls is! Map) return '';
+          return '${ls['vi']?['value'] ?? ls['en']?['value'] ?? ''}';
+        }
+
+        out.dev = devIds.map(label).where((s) => s.isNotEmpty).join(', ');
+        out.genres = genreIds.map(label).where((s) => s.isNotEmpty).map((s) => s.replaceAll(' video game', '').replaceAll('trò chơi ', '')).toList();
+      }
+    }
+  } catch (e) {
+    Store.log('wikidata $qid: $e');
+  }
+  _wd[qid] = out;
+  return out;
 }
 
 String _stripHtml(String s) => s

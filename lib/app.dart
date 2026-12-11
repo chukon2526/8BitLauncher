@@ -126,6 +126,14 @@ class AppModel extends ChangeNotifier {
     if (g == null) return;
     final c = info[g.id];
     if (!force && c != null && DateTime.now().difference(c.at).inSeconds < 60) return;
+    if (c == null) {
+      final d = cachedInfo(g); // show what we already know right away
+      if (d != null) {
+        d.at = DateTime(2000);
+        info[g.id] = d;
+        notifyListeners();
+      }
+    }
     final i = await getInfo(g);
     info[g.id] = i;
     notifyListeners();
@@ -185,6 +193,7 @@ class AppModel extends ChangeNotifier {
       Store.saveState();
       Art.clear(g.id);
       info.remove(g.id);
+      forgetInfo(g.id);
     }
     scan();
   }
@@ -252,6 +261,7 @@ class AppModel extends ChangeNotifier {
     }
     Art.clear(g.id);
     info.remove(g.id);
+    forgetInfo(g.id);
     notifyListeners();
     _loadInfo(true);
   }

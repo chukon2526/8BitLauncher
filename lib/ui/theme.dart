@@ -211,7 +211,7 @@ class CrtOverlay extends StatefulWidget {
 }
 
 class _CrtOverlayState extends State<CrtOverlay> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 8))..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 8));
   @override
   void dispose() {
     _c.dispose();
@@ -228,7 +228,7 @@ class _CrtOverlayState extends State<CrtOverlay> with SingleTickerProviderStateM
             gradient: RadialGradient(radius: 1.05, colors: [Color(0x00000000), Color(0x00000000), Color(0xCC000000)], stops: [0, .62, 1]),
           ),
         ),
-        RepaintBoundary(
+        if (false) RepaintBoundary(
           child: AnimatedBuilder(
           animation: _c,
           builder: (ctx, _) {
@@ -263,7 +263,7 @@ class FloorGrid extends StatefulWidget {
 }
 
 class _FloorGridState extends State<FloorGrid> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 3))..repeat();
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 3));
   @override
   void dispose() {
     _c.dispose();
@@ -271,8 +271,16 @@ class _FloorGridState extends State<FloorGrid> with SingleTickerProviderStateMix
   }
 
   @override
+  @override
+  void initState() {
+    super.initState();
+    _c.stop();
+    _c.value = .35;
+  }
+
+  @override
   Widget build(BuildContext context) => IgnorePointer(
-      child: RepaintBoundary(child: CustomPaint(painter: _FloorPainter(_c), size: Size.infinite, isComplex: true)));
+      child: RepaintBoundary(child: CustomPaint(painter: _FloorPainter(_c), size: Size.infinite, isComplex: true, willChange: false)));
 }
 
 class _FloorPainter extends CustomPainter {

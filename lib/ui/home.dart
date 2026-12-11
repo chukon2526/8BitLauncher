@@ -70,7 +70,7 @@ class _HomeState extends State<Home> with WindowListener {
     final g = model.cur;
     if (g?.id != _heroGame?.id) {
       _heroT?.cancel();
-      _heroT = Timer(const Duration(milliseconds: 180), () {
+      _heroT = Timer(const Duration(milliseconds: 260), () {
         if (mounted) setState(() => _heroGame = model.cur);
       });
     }
@@ -510,10 +510,16 @@ class _HomeState extends State<Home> with WindowListener {
       if (!g.canPlay) _chip('CHỈ TRONG NHẬT KÝ'),
     ];
     final meta = <String>[
-      if (inf != null && inf.genres.isNotEmpty) inf.genres.take(3).join(', '),
-      if (inf != null && inf.release.isNotEmpty) inf.release,
-      if (inf != null && inf.dev.isNotEmpty) inf.dev,
       'MỞ GẦN NHẤT: ${_ago(g.last)}${g.count > 0 ? ' · ${g.count} LẦN' : ''}',
+      if (inf != null && inf.from.isNotEmpty) 'NGUỒN: ${inf.from.toUpperCase()}',
+    ];
+    final stats = <Widget>[
+      if (inf != null && inf.reviewPct >= 0)
+        _stat('ĐÁNH GIÁ STEAM', inf.reviewDesc, sub: '${inf.reviewPct}% · ${_fmt(inf.reviewTotal)} lượt', color: _reviewColor(inf.reviewPct)),
+      if (inf != null && inf.score.isNotEmpty) _stat(inf.scoreBy.isEmpty ? 'ĐIỂM' : inf.scoreBy, inf.score, color: _scoreColor(inf.score), big: true),
+      if (inf != null && inf.release.isNotEmpty) _stat('PHÁT HÀNH', inf.release),
+      if (inf != null && inf.dev.isNotEmpty) _stat('HÃNG LÀM', inf.dev, maxW: 260),
+      if (inf != null && inf.genres.isNotEmpty) _stat('THỂ LOẠI', inf.genres.take(3).join(', '), maxW: 300),
     ];
     return Positioned(
       left: 64,
@@ -529,15 +535,19 @@ class _HomeState extends State<Home> with WindowListener {
           if (inf == null) Text('ĐANG DÒ DỮ LIỆU…', style: mono(24, c: C.dim)),
           if (inf?.players != null)
             Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.end, children: [
-              const _LiveDot(),
+              const RepaintBoundary(child: _LiveDot()),
               Text(_fmt(inf!.players!), style: mono(46, c: C.hot, h: .9).copyWith(shadows: glow)),
               const SizedBox(width: 8),
               Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('ĐANG CHƠI TRÊN STEAM', style: mono(18, c: C.dim, ls: 2))),
             ]),
           if (inf != null) _price(inf),
         ]),
+        if (stats.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: stats),
+        ],
         const SizedBox(height: 6),
-        Text(meta.join('  ·  '), style: mono(20, c: C.soft), maxLines: 2, overflow: TextOverflow.ellipsis),
+        Text(meta.join('  ·  '), style: mono(18, c: C.dim, ls: 1), maxLines: 1, overflow: TextOverflow.ellipsis),
         if (inf != null && inf.desc.isNotEmpty) ...[
           const SizedBox(height: 8),
           Flexible(
@@ -574,6 +584,23 @@ class _HomeState extends State<Home> with WindowListener {
   }
 
   bool get hints => Store.cfg.showHints;
+
+  Color _reviewColor(int p) => p >= 80 ? C.yel : p >= 70 ? C.hot : p >= 40 ? C.amber : C.brand;
+  Color _scoreColor(String s) {
+    final n = int.tryParse(RegExp(r'\d+').firstMatch(s)?.group(0) ?? '') ?? 0;
+    return n >= 75 ? C.yel : n >= 50 ? C.amber : C.brand;
+  }
+
+  Widget _stat(String label, String value, {String? sub, Color color = C.cream, bool big = false, double maxW = 360}) => Container(
+        constraints: BoxConstraints(maxWidth: maxW),
+        padding: const EdgeInsets.fromLTRB(10, 3, 12, 5),
+        decoration: BoxDecoration(color: const Color(0xB30A0503), border: Border(left: BorderSide(color: color, width: 3))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(label, style: mono(15, c: C.dim, ls: 2)),
+          Text(value, style: big ? head(26, c: color) : mono(22, c: color), maxLines: 1, overflow: TextOverflow.ellipsis),
+          if (sub != null) Text(sub, style: mono(16, c: C.soft)),
+        ]),
+      );
 
   Widget _act(String k, String t, VoidCallback onTap, {bool on = false}) => PixBtn(
       focusable: false,
@@ -634,6 +661,8 @@ class _HomeState extends State<Home> with WindowListener {
   }
 
   // ------------------------------------------------------------ cover shelf
+  static const _anim = Duration(milliseconds: 230);
+
   Widget _shelf(Size size) {
     final v = model.view;
     final sel = model.sel;
@@ -679,28 +708,45 @@ class _HomeState extends State<Home> with WindowListener {
             onPointerSignal: (e) {
               if (e is PointerScrollEvent) model.move(e.scrollDelta.dy > 0 || e.scrollDelta.dx > 0 ? 1 : -1);
             },
-            child: Stack(clipBehavior: Clip.none, children: [
-              for (var i = first; i < last; i++)
-                AnimatedPositioned(
-                  key: ValueKey(v[i].id),
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  left: 64 + (i - sel + anchor) * step + (i > sel ? (w1 - w0) : 0),
-                  bottom: 6,
-                  width: i == sel ? w1 : w0,
-                  height: (i == sel ? w1 : w0) * 1.5,
-                  child: _Card(v[i], i == sel, onTap: () {
-                    if (i == model.sel) {
-                      _play();
-                    } else {
-                      model.select(i);
-                    }
-                  }, onMenu: () {
-                    model.select(i);
-                    _edit();
-                  }),
-                ),
-            ]),
+            // everything here moves with transforms only (no relayout, no repaint): smooth on any GPU
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(end: -(sel - anchor) * step),
+              duration: _anim,
+              curve: Curves.easeOutCubic,
+              builder: (_, x, child) => Transform.translate(offset: Offset(x, 0), child: child),
+              child: Stack(clipBehavior: Clip.none, children: [
+                for (var i = first; i < last; i++)
+                  Positioned(
+                    key: ValueKey(v[i].id),
+                    left: 64 + i * step,
+                    bottom: 6,
+                    width: w0,
+                    height: w0 * 1.5,
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(end: i > sel ? (w1 - w0) : 0),
+                      duration: _anim,
+                      curve: Curves.easeOutCubic,
+                      builder: (_, dx, child) => Transform.translate(offset: Offset(dx, 0), child: child),
+                      child: AnimatedScale(
+                        scale: i == sel ? w1 / w0 : 1,
+                        alignment: Alignment.bottomLeft,
+                        duration: _anim,
+                        curve: Curves.easeOutCubic,
+                        child: _Card(v[i], i == sel, onTap: () {
+                          if (i == model.sel) {
+                            _play();
+                          } else {
+                            model.select(i);
+                          }
+                        }, onMenu: () {
+                          model.select(i);
+                          _edit();
+                        }),
+                      ),
+                    ),
+                  ),
+              ]),
+            ),
           ),
         ),
       ])),
@@ -964,8 +1010,7 @@ class _Card extends StatelessWidget {
         onSecondaryTap: onMenu,
         child: Stack(clipBehavior: Clip.none, children: [
           Positioned.fill(
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
+            child: Container(
               decoration: BoxDecoration(
                 color: const Color(0xFF120803),
                 border: Border.all(color: sel ? C.amber : C.faint, width: sel ? 2 : 1),
