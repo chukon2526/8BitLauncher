@@ -1,0 +1,225 @@
+start
+== get flutter
+Cloning into 'C:/flutter'...
+Updating files:   6% (1046/16235)
+Updating files:   7% (1137/16235)
+Updating files:   8% (1299/16235)
+Updating files:   9% (1462/16235)
+Updating files:  10% (1624/16235)
+Updating files:  10% (1626/16235)
+Updating files:  11% (1786/16235)
+Updating files:  12% (1949/16235)
+Updating files:  13% (2111/16235)
+Updating files:  13% (2166/16235)
+Updating files:  14% (2273/16235)
+Updating files:  14% (2373/16235)
+Updating files:  15% (2436/16235)
+Updating files:  16% (2598/16235)
+Updating files:  16% (2721/16235)
+Updating files:  17% (2760/16235)
+Updating files:  17% (2780/16235)
+Updating files:  18% (2923/16235)
+Updating files:  18% (2987/16235)
+Updating files:  19% (3085/16235)
+Updating files:  20% (3247/16235)
+Updating files:  21% (3410/16235)
+Updating files:  22% (3572/16235)
+Updating files:  23% (3735/16235)
+Updating files:  24% (3897/16235)
+Updating files:  24% (3917/16235)
+Updating files:  25% (4059/16235)
+Updating files:  26% (4222/16235)
+Updating files:  27% (4384/16235)
+Updating files:  28% (4546/16235)
+Updating files:  28% (4686/16235)
+Updating files:  29% (4709/16235)
+Updating files:  30% (4871/16235)
+Updating files:  31% (5033/16235)
+Updating files:  32% (5196/16235)
+Updating files:  33% (5358/16235)
+Updating files:  34% (5520/16235)
+Updating files:  35% (5683/16235)
+Updating files:  35% (5814/16235)
+Updating files:  36% (5845/16235)
+Updating files:  37% (6007/16235)
+Updating files:  38% (6170/16235)
+Updating files:  39% (6332/16235)
+Updating files:  40% (6494/16235)
+Updating files:  41% (6657/16235)
+Updating files:  42% (6819/16235)
+Updating files:  42% (6967/16235)
+Updating files:  43% (6982/16235)
+Updating files:  44% (7144/16235)
+Updating files:  45% (7306/16235)
+Updating files:  46% (7469/16235)
+Updating files:  47% (7631/16235)
+Updating files:  47% (7723/16235)
+Updating files:  48% (7793/16235)
+Updating files:  49% (7956/16235)
+Updating files:  50% (8118/16235)
+Updating files:  51% (8280/16235)
+Updating files:  52% (8443/16235)
+Updating files:  52% (8491/16235)
+Updating files:  53% (8605/16235)
+Updating files:  54% (8767/16235)
+Updating files:  55% (8930/16235)
+Updating files:  56% (9092/16235)
+Updating files:  57% (9254/16235)
+Updating files:  58% (9417/16235)
+Updating files:  59% (9579/16235)
+Updating files:  59% (9641/16235)
+Updating files:  60% (9741/16235)
+Updating files:  61% (9904/16235)
+Updating files:  62% (10066/16235)
+Updating files:  63% (10229/16235)
+Updating files:  64% (10391/16235)
+Updating files:  65% (10553/16235)
+Updating files:  65% (10627/16235)
+Updating files:  66% (10716/16235)
+Updating files:  66% (10734/16235)
+Updating files:  67% (10878/16235)
+Updating files:  68% (11040/16235)
+Updating files:  69% (11203/16235)
+Updating files:  69% (11244/16235)
+Updating files:  70% (11365/16235)
+Updating files:  71% (11527/16235)
+Updating files:  72% (11690/16235)
+Updating files:  73% (11852/16235)
+Updating files:  74% (12014/16235)
+Updating files:  75% (12177/16235)
+Updating files:  76% (12339/16235)
+Updating files:  76% (12403/16235)
+Updating files:  77% (12501/16235)
+Updating files:  78% (12664/16235)
+Updating files:  79% (12826/16235)
+Updating files:  80% (12988/16235)
+Updating files:  80% (13097/16235)
+Updating files:  81% (13151/16235)
+Updating files:  82% (13313/16235)
+Updating files:  83% (13476/16235)
+Updating files:  84% (13638/16235)
+Updating files:  85% (13800/16235)
+Updating files:  85% (13917/16235)
+Updating files:  86% (13963/16235)
+Updating files:  87% (14125/16235)
+Updating files:  88% (14287/16235)
+Updating files:  89% (14450/16235)
+Updating files:  90% (14612/16235)
+Updating files:  91% (14774/16235)
+Updating files:  92% (14937/16235)
+Updating files:  93% (15099/16235)
+Updating files:  93% (15138/16235)
+Updating files:  94% (15261/16235)
+Updating files:  95% (15424/16235)
+Updating files:  96% (15586/16235)
+Updating files:  97% (15748/16235)
+Updating files:  97% (15886/16235)
+Updating files:  98% (15911/16235)
+Updating files:  99% (16073/16235)
+Updating files: 100% (16235/16235)
+Updating files: 100% (16235/16235), done.
+== exit 0
+== font
+== version
+Checking Dart SDK version... 
+Downloading Dart SDK from Flutter engine ... 
+Expanding downloaded archive with 7z...
+Building flutter tool... 
+Running pub upgrade... 
+Got dependencies.
+Flutter 3.50.3 • channel stable • https://github.com/flutter/flutter.git
+Framework • revision 493b58a7f9 (23 hours ago) • 2026-12-10 11:52:49 -0800
+Engine • hash c2f14115add05f48beb96e5b5fbd13086b6e8dd7 (revision 9512202666) (39 hours ago) • 2026-12-10 00:27:21.000Z
+Tools • Dart 3.14.3 • DevTools 2.61.0
+== exit 0
+== config
+Setting "enable-windows-desktop" value to "true".
+
+You may need to restart any open editors for them to read new settings.
+== exit 0
+== create
+[1/10] Material Fonts                                              307ms
+[2/10] Gradle Wrapper                                               18ms
+[3/10] Flutter SDK
+  ├─ [1/5] sky_engine                                               99ms
+  ├─ [2/5] flutter_gpu                                              19ms
+  ├─ [3/5] flutter_patched_sdk                                     203ms
+  ├─ [4/5] flutter_patched_sdk_product                             189ms
+  └─ [5/5] windows-x64                                           1,317ms
+[10/10] windows-x64/font-subset                                     89ms
+Recreating project ....
+  .idea\libraries\Dart_SDK.xml (created)
+  .idea\libraries\KotlinJavaRuntime.xml (created)
+  .idea\modules.xml (created)
+  .idea\runConfigurations\main_dart.xml (created)
+  .idea\workspace.xml (created)
+  eight_bit_launcher.iml (created)
+  windows\.gitignore (created)
+  windows\CMakeLists.txt (created)
+  windows\flutter\CMakeLists.txt (created)
+  windows\runner\CMakeLists.txt (created)
+  windows\runner\flutter_window.cpp (created)
+  windows\runner\flutter_window.h (created)
+  windows\runner\main.cpp (created)
+  windows\runner\resource.h (created)
+  windows\runner\resources\app_icon.ico (created)
+  windows\runner\runner.exe.manifest (created)
+  windows\runner\Runner.rc (created)
+  windows\runner\utils.cpp (created)
+  windows\runner\utils.h (created)
+  windows\runner\win32_window.cpp (created)
+  windows\runner\win32_window.h (created)
+  test\widget_test.dart (created)
+Got dependencies.
+Upgrading analysis_options.yaml to exclude build and platform directories.
+Wrote 22 files.
+
+All done!
+You can find general documentation for Flutter at: https://docs.flutter.dev/
+Detailed API documentation is available at: https://api.flutter.dev/
+If you prefer video documentation, consider: https://www.youtube.com/c/flutterdev
+
+In order to run your application, type:
+
+  $ flutter run
+
+Your application code is in .\lib\main.dart.
+
+== exit 0
+== pub get
+Resolving dependencies...
+Downloading packages...
+  cross_file 0.3.5+5 (0.4.0 available)
+  flutter_lints 4.0.0 (6.0.0 available)
+  lints 4.0.0 (6.1.0 available)
+  material_color_utilities 0.13.0 (0.13.1 available)
+  screen_retriever 0.2.2 (0.4.2 available)
+  tray_manager 0.2.4 (0.9.2 available)
+  vector_math 2.4.3 (2.4.4 available)
+  window_manager 0.4.3 (0.7.2 available)
+Got dependencies!
+8 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+== exit 0
+== analyze
+Analyzing 8BitLauncher...                                       
+
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\main.dart:4:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\shell.dart:3:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\ui\dialogs.dart:2:1 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance. Try adding the 'const' keyword to the constructor invocation - lib\ui\dialogs.dart:556:9 - prefer_const_constructors
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\ui\home.dart:5:1 - deprecated_member_use
+   info - 'package:flutter/material.dart' is deprecated and shouldn't be used. Use package:material_ui/material_ui.dart instead. This feature was deprecated after v3.47.0-0.0.pre. Try replacing the use of the deprecated member with the replacement - lib\ui\theme.dart:4:1 - deprecated_member_use
+warning - Dead code. Try removing the code, or fixing the code before it so that it can be reached - lib\ui\theme.dart:231:20 - dead_code
+
+7 issues found. (ran in 7.1s)
+== exit 0
+== build
+[1/1] Windows SDK
+  ├─ [1/4] windows-x64-debug/windows-x64-flutter                    3.6s
+  ├─ [2/4] windows-x64/flutter-cpp-client-wrapper                   66ms
+  ├─ [3/4] windows-x64-profile/windows-x64-flutter               2,587ms
+  └─ [4/4] windows-x64-release/windows-x64-flutter               2,501ms
+Building Windows application...                                   107.7s
+√ Built build\windows\x64\runner\Release\eight_bit_launcher.exe
+== exit 0
