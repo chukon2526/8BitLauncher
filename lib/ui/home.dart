@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -66,11 +67,28 @@ class _HomeState extends State<Home> with WindowListener {
     setState(() => _clock = '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}');
   }
 
+  // decode the neighbours' pictures ahead of time so switching shows them instantly
+  String _preKey = '';
+  void _precache() {
+    final v = model.view;
+    final key = '${model.tab}:${model.sel}:${v.length}:${model.sort}';
+    if (key == _preKey) return;
+    _preKey = key;
+    for (var i = model.sel - 2; i <= model.sel + 2; i++) {
+      if (i < 0 || i >= v.length) continue;
+      final hero = File(Art.path(v[i].id, 'hero'));
+      if (hero.existsSync()) precacheImage(ResizeImage(FileImage(hero), width: 2560), context);
+      final logo = File(Art.path(v[i].id, 'logo'));
+      if (logo.existsSync()) precacheImage(FileImage(logo), context);
+    }
+  }
+
   void _onModel() {
     final g = model.cur;
+    if (_booted) _precache();
     if (g?.id != _heroGame?.id) {
       _heroT?.cancel();
-      _heroT = Timer(const Duration(milliseconds: 260), () {
+      _heroT = Timer(const Duration(milliseconds: 110), () {
         if (mounted) setState(() => _heroGame = model.cur);
       });
     }
@@ -312,7 +330,7 @@ class _HomeState extends State<Home> with WindowListener {
       fn();
       return;
     }
-    if (repeat && now.difference(h.$1).inMilliseconds > (h.$2 == 0 ? 330 : 95)) {
+    if (repeat && now.difference(h.$1).inMilliseconds > (h.$2 == 0 ? 260 : 80)) {
       _held[name] = (now, h.$2 + 1);
       fn();
     }
@@ -352,7 +370,7 @@ class _HomeState extends State<Home> with WindowListener {
     return Stack(fit: StackFit.expand, children: [
       const ColoredBox(color: C.bg),
       AnimatedSwitcher(
-        duration: const Duration(milliseconds: 450),
+        duration: const Duration(milliseconds: 260),
         child: g == null ? const SizedBox.expand() : KeyedSubtree(key: ValueKey('${g.id}#${Art.version[g.id] ?? 0}'), child: _HeroImage(g)),
       ),
       const DecoratedBox(
@@ -661,7 +679,7 @@ class _HomeState extends State<Home> with WindowListener {
   }
 
   // ------------------------------------------------------------ cover shelf
-  static const _anim = Duration(milliseconds: 230);
+  static const _anim = Duration(milliseconds: 190);
 
   Widget _shelf(Size size) {
     final v = model.view;

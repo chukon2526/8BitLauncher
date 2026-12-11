@@ -1,6 +1,7 @@
 // Small Windows helpers written straight against the Win32 DLLs with dart:ffi.
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -222,40 +223,55 @@ Pointer<Uint8> _makeWav(List<List<num>> notes, {double vol = .22, String wave = 
   return p;
 }
 
+/// Sounds play on their own isolate: PlaySound can stall for a few ms, which would show up as input lag.
 class Sfx {
   static bool mute = false;
-  static void init() {
+  static SendPort? _port;
+
+  static Future<void> init() async {
     try {
-      _sounds['nav'] = _makeWav([
-        [880, .035]
-      ], vol: .14);
-      _sounds['tab'] = _makeWav([
-        [440, .03],
-        [660, .05]
-      ], vol: .16, wave: 'tri');
-      _sounds['ok'] = _makeWav([
-        [660, .06],
-        [990, .1]
-      ], vol: .18);
-      _sounds['back'] = _makeWav([
-        [500, .04],
-        [330, .07]
-      ], vol: .16, wave: 'tri');
-      _sounds['launch'] = _makeWav([
-        [523, .07],
-        [659, .07],
-        [784, .07],
-        [1047, .2]
-      ], vol: .2);
+      final rp = ReceivePort();
+      await Isolate.spawn(_sfxMain, rp.sendPort);
+      _port = await rp.first as SendPort;
     } catch (_) {}
   }
 
   static void play(String n) {
-    if (mute) return;
-    final p = _sounds[n];
+    if (!mute) _port?.send(n);
+  }
+}
+
+void _sfxMain(SendPort out) {
+  final rp = ReceivePort();
+  out.send(rp.sendPort);
+  try {
+    _sounds['nav'] = _makeWav([
+      [880, .035]
+    ], vol: .14);
+    _sounds['tab'] = _makeWav([
+      [440, .03],
+      [660, .05]
+    ], vol: .16, wave: 'tri');
+    _sounds['ok'] = _makeWav([
+      [660, .06],
+      [990, .1]
+    ], vol: .18);
+    _sounds['back'] = _makeWav([
+      [500, .04],
+      [330, .07]
+    ], vol: .16, wave: 'tri');
+    _sounds['launch'] = _makeWav([
+      [523, .07],
+      [659, .07],
+      [784, .07],
+      [1047, .2]
+    ], vol: .2);
+  } catch (_) {}
+  rp.listen((n) {
+    final p = _sounds['$n'];
     if (p == null) return;
     try {
       _playSound(p, 0, 0x0004 | 0x0001 | 0x0002); // SND_MEMORY | SND_ASYNC | SND_NODEFAULT
     } catch (_) {}
-  }
+  });
 }

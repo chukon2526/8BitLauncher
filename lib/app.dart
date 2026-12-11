@@ -82,9 +82,17 @@ class AppModel extends ChangeNotifier {
     if (n == sel) return;
     sel = n;
     Sfx.play('nav');
+    final g = view[n];
+    if (!info.containsKey(g.id)) {
+      final d = cachedInfo(g); // details we already know show up in the same frame
+      if (d != null) {
+        d.at = DateTime(2000);
+        info[g.id] = d;
+      }
+    }
     notifyListeners();
     _infoT?.cancel();
-    _infoT = Timer(const Duration(milliseconds: 280), _loadInfo);
+    _infoT = Timer(const Duration(milliseconds: 220), _loadInfo);
   }
 
   void move(int d) => select(sel + d);
