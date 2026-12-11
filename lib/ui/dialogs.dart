@@ -36,7 +36,13 @@ Future<void> showPix(BuildContext context, String title, WidgetBuilder body, {do
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
                 child: Row(children: [
                   Expanded(child: Text(title, style: head(23, c: C.bg))),
-                  Text('Ⓑ / ESC ĐÓNG', style: mono(18, c: const Color(0xB30A0503))),
+                  if (Store.cfg.showHints) Text('Ⓑ / ESC ĐÓNG   ', style: mono(18, c: const Color(0xB30A0503))),
+                  GestureDetector(
+                    onTap: () => Navigator.of(ctx).pop(),
+                    child: const MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        child: Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('✕', style: TextStyle(fontFamily: 'JBM', fontSize: 18, color: C.bg)))),
+                  ),
                 ]),
               ),
               Flexible(
@@ -163,6 +169,7 @@ class _EditBodyState extends State<_EditBody> {
       gap,
       lbl('KHÁC'),
       Wrap(spacing: 8, runSpacing: 8, children: [
+        if (g.dir.isNotEmpty) PixBtn(onTap: () => shellOpen(g.dir), child: const Text('MỞ THƯ MỤC GAME')),
         PixBtn(
             onTap: () {
               model.toggleHidden(g);
@@ -504,6 +511,10 @@ class _SettingsBodyState extends State<_SettingsBody> {
         _auto = !_auto;
         setAutostart(_auto);
       }),
+      _toggle('HIỆN GỢI Ý PHÍM / NÚT TAY CẦM', cfg.showHints, () {
+        cfg.showHints = !cfg.showHints;
+        model.artChanged();
+      }),
       _toggle('TẮT ÂM THANH LAUNCHER', cfg.mute, () {
         cfg.mute = !cfg.mute;
         Sfx.mute = cfg.mute;
@@ -517,7 +528,7 @@ class _SettingsBodyState extends State<_SettingsBody> {
           ['Ⓨ', 'Nhật ký / sửa card', 'Ⓧ', 'Đổi ảnh'],
           ['LB RB', 'Đổi mục', 'LT', 'Đổi cách sắp xếp'],
           ['RT', 'Toàn màn hình', '☰ Start', 'Cài đặt'],
-          ['⧉ View', 'Mở thư mục game', 'Xbox (giữ)', 'Mở launcher'],
+          ['⧉ View', 'Yêu thích / bỏ yêu thích', 'Xbox (giữ)', 'Mở launcher'],
         ])
           TableRow(children: [
             Padding(padding: const EdgeInsets.only(right: 12), child: Text(r[0], style: mono(19))),

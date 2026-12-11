@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -198,6 +197,8 @@ class _HomeState extends State<Home> with WindowListener {
       _play();
     } else if (k == LogicalKeyboardKey.space || k == LogicalKeyboardKey.keyY) {
       _edit();
+    } else if (k == LogicalKeyboardKey.keyV) {
+      _fav();
     } else if (k == LogicalKeyboardKey.keyI || k == LogicalKeyboardKey.keyX) {
       _art();
     } else if (k == LogicalKeyboardKey.keyF) {
@@ -294,7 +295,7 @@ class _HomeState extends State<Home> with WindowListener {
       _btn('RB', s.has(XBtn.rb), () => model.switchTab(1));
       _btn('LT', s.lt > 120, model.cycleSort);
       _btn('RT', s.rt > 120, toggleFullscreen);
-      _btn('VIEW', s.has(XBtn.back), _openDir);
+      _btn('VIEW', s.has(XBtn.back), _fav);
       _btn('START', s.has(XBtn.start), _settings);
     });
   }
@@ -329,13 +330,13 @@ class _HomeState extends State<Home> with WindowListener {
       child: Scaffold(
         backgroundColor: C.bg,
         body: Stack(fit: StackFit.expand, children: [
-          _hero(),
+          RepaintBoundary(child: _hero()),
           const Positioned(left: 0, right: 0, bottom: 0, top: 0, child: FloorGrid()),
           if (_booted && g != null) _info(g, size),
           if (_booted) _shelf(size),
           if (_booted && model.view.isEmpty) _empty(),
           _top(),
-          if (_booted) _footer(),
+          if (_booted && hints) _footer(),
           if (_searching) _searchBox(),
           if (_launching.isNotEmpty) _launchOverlay(),
           if (!_booted) _bootScreen(),
@@ -413,9 +414,9 @@ class _HomeState extends State<Home> with WindowListener {
                   ? SingleChildScrollView(
                       scrollDirection: Axis.horizontal,
                       child: Row(children: [
-                        _tabKey('◀ LB', () => model.switchTab(-1)),
+                        _tabKey(hints ? '◀ LB' : '◀', () => model.switchTab(-1)),
                         for (final i in vis) _tabChip(i),
-                        _tabKey('RB ▶', () => model.switchTab(1)),
+                        _tabKey(hints ? 'RB ▶' : '▶', () => model.switchTab(1)),
                       ]),
                     )
                   : const SizedBox(),
@@ -519,7 +520,7 @@ class _HomeState extends State<Home> with WindowListener {
       top: 84,
       width: (size.width * .54).clamp(420, 720),
       bottom: 410,
-      child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: RepaintBoundary(child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Flexible(flex: 0, child: _Logo(g)),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: chips),
@@ -560,21 +561,34 @@ class _HomeState extends State<Home> with WindowListener {
               onTap: _play,
               pad: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
               child: Text.rich(TextSpan(children: [
-                TextSpan(text: 'Ⓐ ENTER  ', style: mono(19, c: const Color(0xFF6B2A05))),
-                TextSpan(text: 'CHƠI', style: head(23, c: C.bg)),
+                if (hints) TextSpan(text: 'Ⓐ ENTER  ', style: mono(19, c: const Color(0xFF6B2A05))),
+                TextSpan(text: '▶  CHƠI', style: head(23, c: C.bg)),
               ]))),
-          _act('Ⓨ SPACE', 'NHẬT KÝ / SỬA', _edit),
-          _act('Ⓧ I', 'ĐỔI ẢNH', _art),
-          _act('⧉ F', 'THƯ MỤC', _openDir),
+          _act('Ⓨ SPACE', '✎  NHẬT KÝ', _edit),
+          _act('⧉ V', g.fav ? '★  YÊU THÍCH' : '☆  YÊU THÍCH', _fav, on: g.fav),
+          _act('Ⓧ I', '▣  ĐỔI ẢNH', _art),
+          _act('F', '▤  THƯ MỤC', _openDir),
         ]),
-      ]),
+      ])),
     );
   }
 
-  Widget _act(String k, String t, VoidCallback onTap) => PixBtn(
+  bool get hints => Store.cfg.showHints;
+
+  Widget _act(String k, String t, VoidCallback onTap, {bool on = false}) => PixBtn(
       focusable: false,
       onTap: onTap,
-      child: Text.rich(TextSpan(children: [TextSpan(text: '$k  ', style: mono(19, c: C.dim)), TextSpan(text: t, style: mono(21))])));
+      child: Text.rich(TextSpan(children: [
+        if (hints) TextSpan(text: '$k  ', style: mono(19, c: C.dim)),
+        TextSpan(text: t, style: mono(21, c: on ? C.yel : C.amber)),
+      ])));
+
+  void _fav() {
+    final g = model.cur;
+    if (g == null) return;
+    model.toggleFav(g);
+    model.toast(g.fav ? '★ Đã thêm ${g.name} vào YÊU THÍCH' : 'Đã bỏ ${g.name} khỏi YÊU THÍCH');
+  }
 
   Widget _chip(String t, {Color? fill, Color fg = C.amber}) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -632,7 +646,7 @@ class _HomeState extends State<Home> with WindowListener {
       right: 0,
       bottom: 40,
       height: 362,
-      child: Stack(clipBehavior: Clip.none, children: [
+      child: RepaintBoundary(child: Stack(clipBehavior: Clip.none, children: [
         Positioned(
           left: 64,
           right: 64,
@@ -650,7 +664,7 @@ class _HomeState extends State<Home> with WindowListener {
                 child: Text.rich(TextSpan(children: [
                   TextSpan(text: 'SẮP XẾP: ', style: mono(19, c: C.dim, ls: 2)),
                   TextSpan(text: sorts[model.sort].name, style: mono(19, c: C.amber, ls: 2)),
-                  TextSpan(text: '  (LT / Z)', style: mono(19, c: C.dim, ls: 2)),
+                  if (hints) TextSpan(text: '  (LT / Z)', style: mono(19, c: C.dim, ls: 2)),
                 ])),
               ),
             ),
@@ -689,7 +703,7 @@ class _HomeState extends State<Home> with WindowListener {
             ]),
           ),
         ),
-      ]),
+      ])),
     );
   }
 
@@ -894,11 +908,9 @@ class _HeroImage extends StatefulWidget {
 class _HeroImageState extends State<_HeroImage> {
   @override
   Widget build(BuildContext context) {
-    final blurred = ImageFiltered(
-      imageFilter: ui.ImageFilter.blur(sigmaX: 28, sigmaY: 28),
-      child: Transform.scale(scale: 1.15, child: ArtImage(widget.g, 'cover', cacheWidth: 300)),
-    );
-    return SizedBox.expand(child: ArtImage(widget.g, 'hero', align: Alignment.topCenter, placeholder: blurred));
+    // a 32px-wide decode stretched to full screen is a free, smooth blur
+    final blurred = ArtImage(widget.g, 'cover', cacheWidth: 32, quality: FilterQuality.medium);
+    return SizedBox.expand(child: ArtImage(widget.g, 'hero', align: Alignment.topCenter, cacheWidth: 2560, placeholder: blurred));
   }
 }
 
@@ -957,18 +969,13 @@ class _Card extends StatelessWidget {
               decoration: BoxDecoration(
                 color: const Color(0xFF120803),
                 border: Border.all(color: sel ? C.amber : C.faint, width: sel ? 2 : 1),
-                boxShadow: sel
-                    ? const [
-                        BoxShadow(color: Color(0x99FF8A1E), blurRadius: 30),
-                        BoxShadow(color: Color(0x4DF34220), blurRadius: 70),
-                      ]
-                    : null,
+                boxShadow: sel ? const [BoxShadow(color: Color(0x8CFF8A1E), blurRadius: 26)] : null,
               ),
-              child: ClipRect(
+              child: RepaintBoundary(
+                child: ClipRect(
                 child: Stack(fit: StackFit.expand, children: [
                   PhCover(g.name, srcName[g.source] ?? ''),
                   amberTint(ArtImage(g, 'cover', cacheWidth: 420), !sel),
-                  Scanlines(strength: sel ? .08 : .22),
                   if (g.status == 'beaten') stamp('PHÁ ĐẢO', C.yel),
                   if (g.status == 'dropped') stamp('R.I.P', C.soft),
                   if (g.status == 'paused') stamp('TẠM GÁC', const Color(0xFF9AD0FF)),
@@ -977,7 +984,7 @@ class _Card extends StatelessWidget {
                         top: 4, right: 8, child: Text('★', style: TextStyle(color: C.yel, fontSize: 20, shadows: [Shadow(blurRadius: 6)]))),
                   if (g.hidden) const ColoredBox(color: Color(0xA60A0503)),
                 ]),
-              ),
+              )),
             ),
           ),
           if (sel) ...[

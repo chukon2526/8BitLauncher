@@ -46,6 +46,7 @@ class Config {
   bool fullscreen = false;
   bool minimizeOnLaunch = false;
   bool mute = false;
+  bool showHints = false;
   List<ManualGame> manual = [];
 
   Config();
@@ -58,6 +59,7 @@ class Config {
     c.fullscreen = m['fullscreen'] == true;
     c.minimizeOnLaunch = m['minimizeOnLaunch'] == true;
     c.mute = m['mute'] == true;
+    c.showHints = m['showHints'] == true;
     c.manual = (m['manual'] is List) ? (m['manual'] as List).map(ManualGame.fromJson).toList() : [];
     return c;
   }
@@ -69,6 +71,7 @@ class Config {
         'fullscreen': fullscreen,
         'minimizeOnLaunch': minimizeOnLaunch,
         'mute': mute,
+        'showHints': showHints,
         'manual': manual.map((e) => e.toJson()).toList(),
       };
 }

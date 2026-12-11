@@ -107,8 +107,9 @@ class ArtImage extends StatefulWidget {
   final Widget? placeholder;
   final int? cacheWidth;
   final void Function(bool ok)? onResult;
+  final FilterQuality quality;
   const ArtImage(this.game, this.kind,
-      {super.key, this.fit = BoxFit.cover, this.align = Alignment.center, this.placeholder, this.cacheWidth, this.onResult});
+      {super.key, this.fit = BoxFit.cover, this.align = Alignment.center, this.placeholder, this.cacheWidth, this.onResult, this.quality = FilterQuality.medium});
   @override
   State<ArtImage> createState() => _ArtImageState();
 }
@@ -158,7 +159,7 @@ class _ArtImageState extends State<ArtImage> {
       alignment: widget.align,
       cacheWidth: widget.cacheWidth,
       gaplessPlayback: true,
-      filterQuality: FilterQuality.medium,
+      filterQuality: widget.quality,
       errorBuilder: (_, __, ___) => widget.placeholder ?? const SizedBox(),
       frameBuilder: (ctx, child, frame, sync) =>
           AnimatedOpacity(opacity: frame == null && !sync ? 0 : 1, duration: const Duration(milliseconds: 260), child: child),
@@ -169,22 +170,16 @@ class _ArtImageState extends State<ArtImage> {
 }
 
 /// amber monochrome look for covers that are not selected
-Widget amberTint(Widget child, bool on) {
-  if (!on) return child;
-  const k = 1.18;
-  return ColorFiltered(
-    colorFilter: const ColorFilter.mode(C.tint, BlendMode.multiply),
-    child: ColorFiltered(
-      colorFilter: const ColorFilter.matrix(<double>[
-        0.2126 * k, 0.7152 * k, 0.0722 * k, 0, -18, //
-        0.2126 * k, 0.7152 * k, 0.0722 * k, 0, -18,
-        0.2126 * k, 0.7152 * k, 0.0722 * k, 0, -18,
-        0, 0, 0, 1, 0,
-      ]),
-      child: child,
-    ),
-  );
-}
+/// (one merged colour matrix: grayscale + contrast, multiplied by the amber tint)
+const _k = 1.18, _tg = 0x7A / 255, _tb = 0x1A / 255;
+const amberMatrix = ColorFilter.matrix(<double>[
+  0.2126 * _k, 0.7152 * _k, 0.0722 * _k, 0, -18, //
+  0.2126 * _k * _tg, 0.7152 * _k * _tg, 0.0722 * _k * _tg, 0, -18 * _tg,
+  0.2126 * _k * _tb, 0.7152 * _k * _tb, 0.0722 * _k * _tb, 0, -18 * _tb,
+  0, 0, 0, 1, 0,
+]);
+
+Widget amberTint(Widget child, bool on) => on ? ColorFiltered(colorFilter: amberMatrix, child: child) : child;
 
 // ------------------------------------------------------------------ CRT overlays
 class Scanlines extends StatelessWidget {
@@ -227,20 +222,19 @@ class _CrtOverlayState extends State<CrtOverlay> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     return IgnorePointer(
       child: Stack(fit: StackFit.expand, children: [
-        const Scanlines(),
+        const RepaintBoundary(child: Scanlines()),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: RadialGradient(radius: 1.05, colors: [Color(0x00000000), Color(0x00000000), Color(0xCC000000)], stops: [0, .62, 1]),
           ),
         ),
-        AnimatedBuilder(
+        RepaintBoundary(
+          child: AnimatedBuilder(
           animation: _c,
           builder: (ctx, _) {
             final t = _c.value;
             final h = MediaQuery.of(ctx).size.height;
-            final flick = (t * 50).floor() % 17 == 0 ? .045 : .02;
             return Stack(children: [
-              Positioned.fill(child: ColoredBox(color: C.amber.withOpacity(flick))),
               Positioned(
                 left: 0,
                 right: 0,
@@ -255,7 +249,7 @@ class _CrtOverlayState extends State<CrtOverlay> with SingleTickerProviderStateM
               ),
             ]);
           },
-        ),
+        )),
       ]),
     );
   }
@@ -277,15 +271,18 @@ class _FloorGridState extends State<FloorGrid> with SingleTickerProviderStateMix
   }
 
   @override
-  Widget build(BuildContext context) =>
-      IgnorePointer(child: AnimatedBuilder(animation: _c, builder: (_, __) => CustomPaint(painter: _FloorPainter(_c.value), size: Size.infinite)));
+  Widget build(BuildContext context) => IgnorePointer(
+      child: RepaintBoundary(child: CustomPaint(painter: _FloorPainter(_c), size: Size.infinite, isComplex: true)));
 }
 
 class _FloorPainter extends CustomPainter {
-  final double t;
-  _FloorPainter(this.t);
+  final Animation<double> anim;
+  _FloorPainter(this.anim) : super(repaint: anim);
+  Paint? _vp;
+  Size? _vs;
   @override
   void paint(Canvas canvas, Size size) {
+    final t = anim.value;
     final top = size.height * .55, bottom = size.height;
     final cx = size.width / 2;
     final h = bottom - top;
@@ -293,21 +290,23 @@ class _FloorPainter extends CustomPainter {
       final z = (i + t) / 14; // 0..1 far..near
       final y = top + h * math.pow(z, 2.2);
       final a = (z * .28).clamp(0, .28).toDouble();
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), Paint()..color = C.amber.withOpacity(a)..strokeWidth = 1);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), Paint()..color = C.amber.withValues(alpha: a)..strokeWidth = 1);
     }
-    for (var i = -24; i <= 24; i++) {
-      final xb = cx + i * size.width / 12;
-      final xt = cx + i * size.width / 90;
-      final p = Paint()
-        ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.amber.withOpacity(0), C.amber.withOpacity(.22)])
+    if (_vp == null || _vs != size) {
+      _vs = size;
+      _vp = Paint()
+        ..shader = LinearGradient(
+                begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [C.amber.withValues(alpha: 0), C.amber.withValues(alpha: .22)])
             .createShader(Rect.fromLTRB(0, top, size.width, bottom))
         ..strokeWidth = 1;
-      canvas.drawLine(Offset(xt, top), Offset(xb, bottom), p);
+    }
+    for (var i = -24; i <= 24; i++) {
+      canvas.drawLine(Offset(cx + i * size.width / 90, top), Offset(cx + i * size.width / 12, bottom), _vp!);
     }
   }
 
   @override
-  bool shouldRepaint(_FloorPainter o) => o.t != t;
+  bool shouldRepaint(_FloorPainter o) => false;
 }
 
 class Stripes extends StatelessWidget {

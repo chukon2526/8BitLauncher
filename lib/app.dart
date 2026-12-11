@@ -63,7 +63,7 @@ class AppModel extends ChangeNotifier {
     refresh(keepId: keep);
   }
 
-  List<int> visibleTabs() => [for (var i = 0; i < tabs.length; i++) if (i == 0 || i == tab || games.any(tabs[i].f)) i];
+  List<int> visibleTabs() => [for (var i = 0; i < tabs.length; i++) if (i <= 2 || i == tab || games.any(tabs[i].f)) i];
   int tabCount(int i) => games.where(tabs[i].f).length;
 
   void refresh({String? keepId}) {
@@ -187,6 +187,18 @@ class AppModel extends ChangeNotifier {
       info.remove(g.id);
     }
     scan();
+  }
+
+  void toggleFav(Game g) {
+    final j = Store.st.journal.putIfAbsent(g.id, () => JEntry());
+    j.fav = !j.fav;
+    Store.saveState();
+    Sfx.play(j.fav ? 'ok' : 'back');
+    if (tabs[tab].key == 'fav') {
+      refresh(keepId: g.id);
+    } else {
+      notifyListeners();
+    }
   }
 
   void toggleHidden(Game g) {

@@ -120,6 +120,7 @@ class XInput {
   final Pointer<Uint8> _buf = calloc<Uint8>(64);
   final List<bool> _connected = [false, false, false, false];
   DateTime _lastScan = DateTime(2000);
+  int _next = -1;
   String name = '';
 
   XInput() {
@@ -147,11 +148,16 @@ class XInput {
   PadState poll() {
     final g = _get;
     if (g == null) return PadState.none;
-    final rescan = DateTime.now().difference(_lastScan).inMilliseconds > 2000;
-    if (rescan) _lastScan = DateTime.now();
+    // probing an empty slot is slow, so only probe one empty slot every 700 ms
+    var probe = -1;
+    if (DateTime.now().difference(_lastScan).inMilliseconds > 700) {
+      _lastScan = DateTime.now();
+      _next = (_next + 1) % 4;
+      probe = _next;
+    }
     var btn = 0, lt = 0, rt = 0, lx = 0, ly = 0;
     for (var i = 0; i < 4; i++) {
-      if (!_connected[i] && !rescan) continue;
+      if (!_connected[i] && i != probe) continue;
       final r = g(i, _buf);
       _connected[i] = r == 0;
       if (r != 0) continue;
