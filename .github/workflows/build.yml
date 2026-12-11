@@ -18,11 +18,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          cache: true
-
       - name: Build
         shell: pwsh
         run: |
@@ -35,6 +30,9 @@ jobs:
             return $c
           }
           "start" | Out-File $log -Encoding utf8
+          $c = Step "get flutter" { git clone https://github.com/flutter/flutter.git -b stable --depth 1 C:/flutter }
+          $env:PATH = "C:\flutter\bin;$env:PATH"
+          "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
           try {
             "== font" | Out-File $log -Append -Encoding utf8
             Invoke-WebRequest "https://github.com/google/fonts/raw/main/ofl/vt323/VT323-Regular.ttf" -OutFile assets/fonts/VT323-Regular.ttf
