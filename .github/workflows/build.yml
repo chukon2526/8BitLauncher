@@ -23,32 +23,31 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Download VT323 font
-        shell: pwsh
-        run: |
-          Invoke-WebRequest "https://raw.githubusercontent.com/google/fonts/main/ofl/vt323/VT323-Regular.ttf" -OutFile assets/fonts/VT323-Regular.ttf
-
-      - name: Generate Windows runner
-        shell: pwsh
-        run: |
-          flutter config --enable-windows-desktop
-          flutter create --platforms=windows --project-name eight_bit_launcher --org com.chukon .
-          if (Test-Path test) { Remove-Item test -Recurse -Force }
-          Copy-Item assets/app_icon.ico windows/runner/resources/app_icon.ico -Force
-
       - name: Build
         shell: pwsh
         run: |
-          "== flutter --version" | Out-File build.log
-          flutter --version 2>&1 | Out-File build.log -Append
-          "== pub get" | Out-File build.log -Append
-          flutter pub get 2>&1 | Out-File build.log -Append
-          "== analyze" | Out-File build.log -Append
-          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | Out-File build.log -Append
-          "== build" | Out-File build.log -Append
-          flutter build windows --release 2>&1 | Out-File build.log -Append
-          $code = $LASTEXITCODE
-          Get-Content build.log -Tail 80
+          $log = "$PWD/build.log"
+          function Step($name, [scriptblock]$cmd) {
+            "== $name" | Out-File $log -Append -Encoding utf8
+            & $cmd 2>&1 | Out-File $log -Append -Encoding utf8
+            $c = $LASTEXITCODE
+            "== exit $c" | Out-File $log -Append -Encoding utf8
+            return $c
+          }
+          "start" | Out-File $log -Encoding utf8
+          try {
+            "== font" | Out-File $log -Append -Encoding utf8
+            Invoke-WebRequest "https://github.com/google/fonts/raw/main/ofl/vt323/VT323-Regular.ttf" -OutFile assets/fonts/VT323-Regular.ttf
+          } catch { "font download failed: $_" | Out-File $log -Append -Encoding utf8; Copy-Item assets/fonts/JetBrainsMono-Regular.ttf assets/fonts/VT323-Regular.ttf }
+          Step "version" { flutter --version } | Out-Null
+          Step "config" { flutter config --enable-windows-desktop } | Out-Null
+          $c = Step "create" { flutter create --platforms=windows --project-name eight_bit_launcher --org com.chukon . }
+          if (Test-Path test) { Remove-Item test -Recurse -Force }
+          if (Test-Path windows/runner/resources) { Copy-Item assets/app_icon.ico windows/runner/resources/app_icon.ico -Force }
+          Step "pub get" { flutter pub get } | Out-Null
+          Step "analyze" { flutter analyze --no-fatal-infos --no-fatal-warnings } | Out-Null
+          $code = Step "build" { flutter build windows --release }
+          Get-Content $log -Tail 120
           if ($code -ne 0) { exit 1 }
 
       - name: Package
