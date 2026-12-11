@@ -1,0 +1,38 @@
+name: eight_bit_launcher
+description: 8BitLauncher - Entertain System PC game launcher (CRT amber style)
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  window_manager: ^0.4.3
+  tray_manager: ^0.2.4
+  http: ^1.2.2
+  file_selector: ^1.0.3
+  ffi: ^2.1.3
+  crypto: ^3.0.3
+
+dev_dependencies:
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/app_icon.ico
+  fonts:
+    - family: VT323
+      fonts:
+        - asset: assets/fonts/VT323-Regular.ttf
+    - family: Tek
+      fonts:
+        - asset: assets/fonts/Tektur-Medium.ttf
+    - family: Pix
+      fonts:
+        - asset: assets/fonts/PixelifySans-Medium.ttf
+    - family: JBM
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf

@@ -1,0 +1,10 @@
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.idea/
+windows/
+test/
+*.iml
+assets/fonts/VT323-Regular.ttf

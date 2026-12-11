@@ -1,0 +1,87 @@
+name: build-windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Download VT323 font
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "https://raw.githubusercontent.com/google/fonts/main/ofl/vt323/VT323-Regular.ttf" -OutFile assets/fonts/VT323-Regular.ttf
+
+      - name: Generate Windows runner
+        shell: pwsh
+        run: |
+          flutter config --enable-windows-desktop
+          flutter create --platforms=windows --project-name eight_bit_launcher --org com.chukon .
+          if (Test-Path test) { Remove-Item test -Recurse -Force }
+          Copy-Item assets/app_icon.ico windows/runner/resources/app_icon.ico -Force
+
+      - name: Build
+        shell: pwsh
+        run: |
+          "== flutter --version" | Out-File build.log
+          flutter --version 2>&1 | Out-File build.log -Append
+          "== pub get" | Out-File build.log -Append
+          flutter pub get 2>&1 | Out-File build.log -Append
+          "== analyze" | Out-File build.log -Append
+          flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | Out-File build.log -Append
+          "== build" | Out-File build.log -Append
+          flutter build windows --release 2>&1 | Out-File build.log -Append
+          $code = $LASTEXITCODE
+          Get-Content build.log -Tail 80
+          if ($code -ne 0) { exit 1 }
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $out = "build/windows/x64/runner/Release"
+          Rename-Item "$out/eight_bit_launcher.exe" "8BitLauncher.exe"
+          New-Item -ItemType Directory 8BitLauncher | Out-Null
+          Copy-Item "$out/*" 8BitLauncher -Recurse
+          Compress-Archive -Path 8BitLauncher -DestinationPath 8BitLauncher-windows.zip
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release delete latest --yes --cleanup-tag 2>$null
+          $global:LASTEXITCODE = 0
+          gh release create latest 8BitLauncher-windows.zip --title "8BitLauncher - ban moi nhat" --notes "Tai file 8BitLauncher-windows.zip ben duoi, giai nen, chay 8BitLauncher.exe. Build tu commit ${{ github.sha }}."
+
+      - name: Send build log back (branch build-logs)
+        if: always()
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP "logs"
+          New-Item -ItemType Directory $d -Force | Out-Null
+          if (Test-Path build.log) { Copy-Item build.log "$d/build.log" } else { "no build.log" | Out-File "$d/build.log" }
+          "${{ job.status }} ${{ github.sha }} $(Get-Date -Format o)" | Out-File "$d/status.txt"
+          Set-Location $d
+          git init -q
+          git config user.name "build-bot"
+          git config user.email "build-bot@users.noreply.github.com"
+          git checkout -q -b build-logs
+          git add -A
+          git commit -q -m "log ${{ github.sha }}"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build-logs
